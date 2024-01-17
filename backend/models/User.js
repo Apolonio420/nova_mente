@@ -9,7 +9,11 @@ const UserSchema = new mongoose.Schema({
   },
   password: {
     type: String,
-    required: true
+    required: false // Hacer que el campo no sea obligatorio
+  },
+  googleId: {
+    type: String,
+    // Agregar este campo para almacenar el UID de Google
   }
 });
 

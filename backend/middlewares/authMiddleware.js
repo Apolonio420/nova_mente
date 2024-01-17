@@ -1,25 +1,16 @@
 const jwt = require('jsonwebtoken');
 
-module.exports = (req, res, next) => {
-  console.log("Dentro del middleware de autenticación");  // Nuevo log
-  
-  const { authorization } = req.headers;
-  if (!authorization) {
-    console.log("Sin autorización. Deteniendo...");  // Nuevo log
-    return res.status(401).send({ error: 'Debe estar autenticado.' });
-  }
+const authMiddleware = (req, res, next) => {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
 
-  const token = authorization.replace('Bearer ', '');
-  jwt.verify(token, 'MY_SECRET_KEY', async (err, payload) => {
-    if (err) {
-      console.log("Error en la verificación del token. Deteniendo...");  // Nuevo log
-      return res.status(401).send({ error: 'Debe estar autenticado.' });
-    }
+    if (!token) return res.status(401).send('Token no proporcionado');
 
-    console.log("Token verificado. Continuando...");  // Nuevo log
-    const { userId } = payload;
-
-    req.user = userId;
-    next();
-  });
+    jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
+        if (err) return res.status(403).send('Token inválido');
+        req.user = user;
+        next();
+    });
 };
+
+module.exports = authMiddleware;

@@ -1,0 +1,101 @@
+.store-page {
+  display: flex;
+  justify-content: space-evenly ; /* Cambia a 'space-between' */
+  align-items: start;
+  gap: 2rem;
+  padding: 20px;
+  font-family: 'Arial', sans-serif;
+}
+
+.product-preview {
+  position: relative;
+  width: 30%; /* Aumenta el tamaño */
+  height: auto; /* Ajusta la altura automáticamente */ 
+}
+
+.shirt-base {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.generated-image {
+  position: absolute;
+  top: 50%; /* Centrar la imagen generada verticalmente */
+  left: 50%; /* Centrar la imagen generada horizontalmente */
+  transform: translate(-50%, -50%);
+}
+
+.shirt-options {
+  width: 300px; /* Puedes ajustar este valor según tus necesidades */
+  display: flex;
+  flex-direction: column;
+}
+
+.shirt-type-selector, .color-selector, .size-selector {
+  display: flex;
+  justify-content: space-around;
+  margin-bottom: 20px;
+}
+
+.shirt-type-option, .color-option, .size-option {
+  border: 2px solid transparent;
+  padding: 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.shirt-type-option.selected, .color-option.selected, .size-option.selected {
+  border-color: #007bff;
+}
+
+.shirt-type-option img {
+  width: 50px; /* Ajustar según el tamaño deseado */
+  height: auto;
+}
+
+.color-option {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.size-option {
+  background-color: #f0f0f0;
+}
+
+.price-display {
+  font-size: 1.2rem;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.add-to-cart, .buy-now {
+  padding: 10px 15px;
+  border: none;
+  color: white;
+  background-color: #28a745;
+  cursor: pointer;
+  border-radius: 5px;
+  margin-bottom: 10px;
+  transition: background-color 0.3s ease;
+}
+
+.add-to-cart:hover, .buy-now:hover {
+  background-color: #218838;
+}
+
+/* Clases para diferentes tamaños de imágenes generadas */
+.size-r1 { width: 30%; } /* Ajustar el porcentaje según corresponda al tamaño real */
+.size-r2 { width: 40%; }
+.size-r3 { width: 50%; }
+.size-r4 { width: 60%; }
+
+/* Media queries para responsividad */
+@media (max-width: 768px) {
+  .store-page {
+    flex-direction: column;
+    align-items: center;
+  }
+}
