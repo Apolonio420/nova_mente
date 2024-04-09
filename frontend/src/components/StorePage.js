@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Container, Typography, Box, Button, CardMedia, Grid, ToggleButton, ToggleButtonGroup, Stack } from '@mui/material';
 import CircleIcon from '@mui/icons-material/Circle';
 import axios from 'axios'; 
@@ -52,20 +52,27 @@ const availableSizes = {
 
 function StorePage() {
   const location = useLocation();
-  const [shirtType, setShirtType] = useState('algodon-normal');
-  const [shirtPhysicalSize, setShirtPhysicalSize] = useState('S');
-  const [selectedImageSize, setSelectedImageSize] = useState('R1');
-  const [shirtColor, setShirtColor] = useState('blanco');
-  const [price, setPrice] = useState(shirtPrices[shirtType] + imageSizes[selectedImageSize].price);
+  const navigate = useNavigate();
+  const editItem = location.state?.editItem;
+
+  // Estados
+  const [shirtType, setShirtType] = useState(editItem?.shirtType || 'algodon-normal');
+  const [shirtPhysicalSize, setShirtPhysicalSize] = useState(editItem?.shirtSize || 'S');
+  const [selectedImageSize, setSelectedImageSize] = useState(editItem?.imageSize || 'R1');
+  const [shirtColor, setShirtColor] = useState(editItem?.shirtColor || 'blanco');
+  const [price, setPrice] = useState(editItem ? editItem.price : shirtPrices['algodon-normal'] + imageSizes['R1'].price);
   const [shirtImage, setShirtImage] = useState(shirtImages['blanco']);
-  const [cartItems, setCartItems] = useState([]);
+  const [processedImageUrl, setProcessedImageUrl] = useState(editItem?.image || '/default-shirt-image.png');
 
-  const processedImageUrl = location.state?.processedImageUrl || '/default-shirt-image.png';
-
+  // Efecto para actualizar la imagen y el precio basado en la selección
   useEffect(() => {
-    setPrice(shirtPrices[shirtType] + imageSizes[selectedImageSize].price);
-    setShirtImage(shirtTypes[shirtType][shirtColor]);
-  }, [shirtType, selectedImageSize, shirtColor]);
+    if (shirtTypes[shirtType] && shirtTypes[shirtType][shirtColor]) {
+      setShirtImage(shirtTypes[shirtType][shirtColor]);
+    }
+    if (imageSizes[selectedImageSize]) {
+      setPrice(shirtPrices[shirtType] + imageSizes[selectedImageSize].price);
+    }
+  }, [shirtType, shirtPhysicalSize, selectedImageSize, shirtColor]);
 
   const handleShirtTypeChange = (event, newType) => {
     if (newType !== null) {
@@ -91,54 +98,47 @@ function StorePage() {
     }
   };
   const addToCart = async () => {
+    // Crea el objeto producto
+    const product = {
+      shirtType,
+      shirtSize: shirtPhysicalSize,
+      imageSize: imageSizes[selectedImageSize].size,
+      shirtColor,
+      price,
+      image: editItem?.image || processedImageUrl
+    };
+  
     try {
-      // Obtener la imagen como Blob
-      const response = await fetch(processedImageUrl);
-      const imageBlob = await response.blob();
-  
-      // Crear FormData y agregar la imagen
-      const formData = new FormData();
-      formData.append('image', imageBlob, 'product-image.jpg');
-  
-      // Subir la imagen al backend y obtener la URL
-      const uploadResponse = await axios.post('http://localhost:3001/upload-image', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-        withCredentials: true
-      });
-      const imageUrl = uploadResponse.data.imageUrl;
-  
-      // Crear el producto con la URL de la imagen
-      const product = {
-        shirtType,
-        shirtSize: shirtPhysicalSize,
-        imageSize: imageSizes[selectedImageSize].size,
-        shirtColor,
-        price,
-        image: imageUrl,
-      };
-  
-      // Enviar el producto al servidor para agregarlo al carrito
       const token = localStorage.getItem('token');
-
-    // Enviar el producto al servidor para agregarlo al carrito
-    console.log('Sending token:', token);
-    await axios.post('http://localhost:3001/api/cart/add_to_cart', { product }, {
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
-    });
-    alert('Producto agregado al carrito');
-  } catch (error) {
-    console.error('Error al agregar al carrito:', error);
-  }
-};
-
-  const handleBuy = () => {
-    console.log("Comprar ahora", cartItems);
-    // Lógica para comprar ahora
+  
+      // Define la URL y el método HTTP dependiendo de si el ítem es nuevo o es una edición
+      const url = editItem
+        ? `http://localhost:3001/api/cart/update_item/${editItem._id}`
+        : 'http://localhost:3001/api/cart/add_to_cart';
+      const method = editItem ? 'put' : 'post';
+  
+      // Realiza la solicitud HTTP
+      await axios[method](url, { product }, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+  
+      // Muestra un mensaje y redirecciona
+      const message = editItem ? 'Producto actualizado en el carrito' : 'Producto agregado al carrito';
+      alert(message);
+      navigate('/cart');
+    } catch (error) {
+      console.error('Error al modificar el carrito:', error);
+    }
   };
+  
+
+const handleBuy = () => {
+  console.log("Comprar ahora");
+  // Lógica para comprar ahora
+  // Puedes implementar la lógica de compra aquí
+};
 
 return (
     <Container>

@@ -65,10 +65,56 @@ const createPreference = async (req, res) => {
         res.status(500).send('Error al crear la preferencia de pago');
     }
 };
+const editCartItem = async (req, res) => {
+    const userId = req.user.userId;
+    const { itemId } = req.params;
+    const updatedProduct = req.body.product;
 
+    try {
+        const cart = await Cart.findOne({ userId });
+        if (!cart) {
+            return res.status(404).send('Carrito no encontrado');
+        }
+
+        const itemIndex = cart.products.findIndex(item => item._id.toString() === itemId);
+        if (itemIndex === -1) {
+            return res.status(404).send('Producto no encontrado en el carrito');
+        }
+
+        cart.products[itemIndex] = { ...cart.products[itemIndex], ...updatedProduct };
+        await cart.save();
+        res.status(200).json(cart.products[itemIndex]);
+    } catch (error) {
+        console.error('Error al editar el carrito:', error);
+        res.status(500).send('Error al editar el carrito');
+    }
+};
+
+const deleteCartItem = async (req, res) => {
+    const userId = req.user.userId;
+    const { itemId } = req.params; // El ID del ítem a eliminar
+
+    try {
+        const cart = await Cart.findOne({ userId });
+        if (!cart) {
+            return res.status(404).send('Carrito no encontrado');
+        }
+
+        // Filtrar los productos para eliminar el ítem específico
+        cart.products = cart.products.filter(item => item._id.toString() !== itemId);
+
+        await cart.save();
+        res.status(200).send('Producto eliminado del carrito');
+    } catch (error) {
+        console.error('Error al eliminar el ítem del carrito:', error);
+        res.status(500).send('Error al eliminar el ítem del carrito');
+    }
+};
 
 module.exports = {
     addToCart,
     getCart,
-    createPreference
-};
+    createPreference,
+    editCartItem, // Asegúrate de que esta línea esté presente
+    deleteCartItem // Asegúrate de que esta línea esté presente si vas a usarla
+  };

@@ -1,9 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Box, Button, Typography, List, ListItem, ListItemText, Divider, CardMedia } from '@mui/material';
+import { Box, List, ListItem, ListItemText, Divider } from '@mui/material';
 import axios from 'axios';
 import { useAuth } from './hooks/useAuth';
+import { Card, CardContent, Typography, Button, IconButton, CardActions, CardMedia } from "@mui/material";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import { useNavigate } from 'react-router-dom';
 
 const CartPage = () => {
+  const navigate = useNavigate();
   useAuth();
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -23,6 +28,30 @@ const CartPage = () => {
     };
     fetchCartItems();
 }, []);
+const handleEdit = (item) => {
+  navigate('/store', { state: { editItem: item } });
+};
+
+const handleDelete = async (itemId) => {
+  try {
+    const token = localStorage.getItem('token');
+
+    // Realizar solicitud DELETE al backend para eliminar el ítem del carrito
+    await axios.delete(`http://localhost:3001/api/cart/delete_item/${itemId}`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+
+    // Actualizar el estado del carrito para reflejar el ítem eliminado
+    setCartItems(currentItems => currentItems.filter(item => item._id !== itemId));
+
+    // Mostrar un mensaje de éxito
+    console.log('Artículo eliminado del carrito:', itemId);
+  } catch (error) {
+    console.error('Error al eliminar el artículo del carrito:', error);
+  }
+};
 
 
   const onCheckout = async () => {
@@ -42,32 +71,33 @@ const CartPage = () => {
       <Typography variant="h4" gutterBottom>
         Tu Carrito
       </Typography>
-      <List>
-        {cartItems.map((item, index) => (
-          <React.Fragment key={index}>
-            <ListItem alignItems="flex-start">
-              <CardMedia
-                component="img"
-                sx={{ width: 128, height: 128, mr: 2 }}
-                image={item.image}
-                alt="Imagen del producto"
-              />
-              <ListItemText
-                primary={`${item.shirtType} - ${item.shirtColor} - Talla: ${item.shirtSize}`}
-                secondary={`Tamaño de imagen: ${item.imageSize} - Precio: $${item.price}`}
-              />
-            </ListItem>
-            <Divider variant="inset" component="li" />
-          </React.Fragment>
-        ))}
-      </List>
-      <Button
-        variant="contained"
-        color="primary"
-        onClick={onCheckout}
-        disabled={loading || cartItems.length === 0}
-        sx={{ mt: 2 }}
-      >
+      {cartItems.map((item, index) => (
+        <Card key={index} sx={{ display: 'flex', marginBottom: 2 }}>
+          <CardMedia
+            component="img"
+            sx={{ width: 128, height: 128 }}
+            image={item.image}
+            alt="Imagen del producto"
+          />
+          <CardContent sx={{ flex: '1 0 auto' }}>
+            <Typography variant="h5" component="div">
+              {`${item.shirtType} - ${item.shirtColor} - Talla: ${item.shirtSize}`}
+            </Typography>
+            <Typography variant="subtitle1" color="text.secondary" component="div">
+              {`Tamaño de imagen: ${item.imageSize} - Precio: $${item.price}`}
+            </Typography>
+          </CardContent>
+          <CardActions>
+            <IconButton aria-label="edit" onClick={() => handleEdit(item)}>
+              <EditIcon />
+            </IconButton>
+            <IconButton aria-label="delete" onClick={() => handleDelete(item._id)}>
+              <DeleteIcon />
+            </IconButton>
+          </CardActions>
+        </Card>
+      ))}
+      <Button variant="contained" color="primary" onClick={onCheckout} disabled={loading || cartItems.length === 0} sx={{ mt: 2 }}>
         {loading ? 'Procesando...' : 'Proceder al Pago'}
       </Button>
     </Box>

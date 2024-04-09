@@ -4,6 +4,7 @@ import { Container, TextField, Button, Typography, Link } from '@mui/material';
 import { auth, provider } from '../firebase/firebase';
 import { signInWithPopup } from "firebase/auth";
 import { useNavigate } from 'react-router-dom';
+import GoogleIcon from '@mui/icons-material/Google';
 
 const RegisterPage = () => {
   const [email, setEmail] = useState('');
@@ -23,7 +24,7 @@ const RegisterPage = () => {
       const response = await axios.post('http://localhost:3001/api/auth/google', { token });
       if (response.data.success) {
         localStorage.setItem('token', response.data.token);
-        navigate('/'); // Redirigir al homepage después del registro
+        navigate('/'); // Redirige al homepage después del registro
       }
     } catch (error) {
       console.error("Error en el registro con Google:", error);
@@ -36,7 +37,7 @@ const RegisterPage = () => {
       const response = await axios.post('http://localhost:3001/api/register', { email, password });
       if (response.data.token) {
         localStorage.setItem('token', response.data.token);
-        navigate('/'); // Redirigir al homepage después del registro
+        navigate('/'); // Redirige al homepage después del registro
       }
     } catch (error) {
       console.error("Error en el registro:", error.response.data);
@@ -46,7 +47,13 @@ const RegisterPage = () => {
   return (
     <Container maxWidth="sm">
       <Typography variant="h4" align="center" gutterBottom>Registrarse</Typography>
-      <Button onClick={handleGoogleSignIn} variant="contained" color="primary" fullWidth>
+      <Button 
+        onClick={handleGoogleSignIn} 
+        variant="contained" 
+        style={{ backgroundColor: '#4285F4', color: 'white', marginBottom: '10px' }} // Estilos directamente aquí
+        fullWidth
+      >
+        <GoogleIcon style={{ marginRight: '8px' }} />
         Registrarse con Google
       </Button>
       <Typography variant="subtitle1" align="center">O</Typography>
