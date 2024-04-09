@@ -18,22 +18,25 @@ const s3 = new AWS.S3();
  * @returns {Promise<string>} - URL de la imagen subida.
  */
 const uploadImageToS3 = async (imageBuffer, mimeType) => {
-  const uniqueName = `${uuidv4()}.jpg`; // Asumiendo que todas las imágenes son JPEG
-
-  const params = {
-    Bucket: 'novamente42',
-    Key: `imagenes/${uniqueName}`,
-    Body: imageBuffer,
-    ContentType: mimeType,
-    ACL: 'public-read',
-  };
-
   try {
+    const uniqueName = `${uuidv4()}.jpg`; // Genera un nombre único para la imagen
+
+    const params = {
+      Bucket: 'novamente42',
+      Key: `imagenes/${uniqueName}`,
+      Body: imageBuffer,
+      ContentType: mimeType,
+      ACL: 'public-read',
+    };
+
     const data = await s3.upload(params).promise();
+    console.log('Imagen subida a S3:', data.Location); // Confirma la subida
     return data.Location;
   } catch (error) {
-    throw new Error(`Error al subir imagen a S3: ${error.message}`);
+    console.error(`Error al subir imagen a S3: ${error.message}`);
+    throw error; // Propaga el error para manejarlo en el endpoint
   }
 };
+
 
 module.exports = uploadImageToS3;

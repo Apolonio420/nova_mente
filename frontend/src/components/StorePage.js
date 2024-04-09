@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Container, Typography, Box, Button, CardMedia, Grid, ToggleButton, ToggleButtonGroup, Stack } from '@mui/material';
+import { Container, Typography, Box, Button, CardMedia, Grid, ToggleButton, ToggleButtonGroup, Stack, TextField } from '@mui/material';
 import CircleIcon from '@mui/icons-material/Circle';
 import axios from 'axios'; 
 
@@ -63,17 +63,26 @@ function StorePage() {
   const [price, setPrice] = useState(editItem ? editItem.price : shirtPrices['algodon-normal'] + imageSizes['R1'].price);
   const [shirtImage, setShirtImage] = useState(shirtImages['blanco']);
   const [processedImageUrl, setProcessedImageUrl] = useState(editItem?.image || '/default-shirt-image.png');
+  const [quantity, setQuantity] = useState(1);
 
   // Efecto para actualizar la imagen y el precio basado en la selección
   useEffect(() => {
-    if (shirtTypes[shirtType] && shirtTypes[shirtType][shirtColor]) {
-      setShirtImage(shirtTypes[shirtType][shirtColor]);
+    // Recuperar la imagen procesada del estado, si está disponible
+    const processedImage = location.state?.processedImageUrl || '/default-shirt-image.png';
+    setProcessedImageUrl(processedImage);
+  
+    // Actualizar la imagen de la camiseta y el precio basado en la selección
+    const shirtImageUpdate = shirtTypes[shirtType] && shirtTypes[shirtType][shirtColor];
+    const priceUpdate = imageSizes[selectedImageSize];
+  
+    if (shirtImageUpdate) {
+      setShirtImage(shirtImageUpdate);
     }
-    if (imageSizes[selectedImageSize]) {
-      setPrice(shirtPrices[shirtType] + imageSizes[selectedImageSize].price);
+    if (priceUpdate) {
+      setPrice(shirtPrices[shirtType] + priceUpdate.price);
     }
-  }, [shirtType, shirtPhysicalSize, selectedImageSize, shirtColor]);
-
+  }, [location, shirtType, shirtPhysicalSize, selectedImageSize, shirtColor]);
+  
   const handleShirtTypeChange = (event, newType) => {
     if (newType !== null) {
       setShirtType(newType);
@@ -97,15 +106,37 @@ function StorePage() {
       setSelectedImageSize(newSize);
     }
   };
+  const uploadImageToS3AndGetUrl = async () => {
+    try {
+      const response = await fetch(processedImageUrl);
+      const imageBlob = await response.blob();
+      const formData = new FormData();
+      formData.append('image', imageBlob, 'image.jpg');
+
+      const uploadResponse = await axios.post('http://localhost:3001/upload-image', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      return uploadResponse.data.imageUrl;
+    } catch (error) {
+      console.error('Error al subir imagen a S3:', error);
+    }
+  };
   const addToCart = async () => {
     // Crea el objeto producto
+    const imageUrl = await uploadImageToS3AndGetUrl();
+    if (!imageUrl) return;
+
     const product = {
       shirtType,
       shirtSize: shirtPhysicalSize,
       imageSize: imageSizes[selectedImageSize].size,
       shirtColor,
       price,
-      image: editItem?.image || processedImageUrl
+      image: imageUrl,
+      quantity // Añade la cantidad aquí
     };
   
     try {
@@ -132,13 +163,22 @@ function StorePage() {
       console.error('Error al modificar el carrito:', error);
     }
   };
-  
+  const handleBuy = async () => {
+    const imageUrl = await uploadImageToS3AndGetUrl();
+    if (!imageUrl) return;
 
-const handleBuy = () => {
-  console.log("Comprar ahora");
-  // Lógica para comprar ahora
-  // Puedes implementar la lógica de compra aquí
-};
+    const product = {
+        shirtType,
+        shirtSize: shirtPhysicalSize,
+        imageSize: imageSizes[selectedImageSize].size,
+        shirtColor,
+        price,
+        image: imageUrl,
+        quantity
+    };
+
+    navigate('/checkout', { state: { product } });
+  };
 
 return (
     <Container>
@@ -147,29 +187,33 @@ return (
       </Typography>
 <Grid container spacing={4}>
 <Grid item xs={12} md={10}>
-<Box sx={{ position: 'relative', width: '100%', height: 'auto' }}>
-<CardMedia
-component="img"
-image={shirtImage}
-alt="Base de Remera"
-sx={{ width: '100%', height: 'auto' }}
+        <Box sx={{ position: 'relative', width: '100%', height: 'auto' }}>
+          <CardMedia
+            component="img"
+            image={shirtImage}
+            alt="Base de Remera"
+            sx={{ width: '100%', height: 'auto' }}
+          />
+         <CardMedia
+  component="img"
+  image={processedImageUrl}
+  alt="Imagen Generada"
+  sx={{
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    transform: 'translate(-50%, -50%)',
+    width: selectedImageSize === 'R1' ? '10%' : 
+           selectedImageSize === 'R2' ? '20%' : 
+           selectedImageSize === 'R3' ? '30%' : 
+           '40%', // Ajuste estos valores según los tamaños reales que necesitas
+    maxHeight: '100%',
+    maxWidth: '100%',
+  }}
 />
-<CardMedia
-component="img"
-image={processedImageUrl}
-alt="Imagen Generada"
-sx={{
-position: 'absolute',
-top: '50%',
-left: '50%',
-transform: 'translate(-50%, -50%)',
-width: selectedImageSize === 'R1' ? '10%' : selectedImageSize === 'R2' ? '20%' : selectedImageSize === 'R3' ? '30%' : '40%',
-maxHeight: '100%',
-maxWidth: '100%',
-}}
-/>
-</Box>
-</Grid>
+
+        </Box>
+      </Grid>
 <Grid item xs={12} md={6}>
 <Stack spacing={2}>
 {/* Selector de tipo de remera */}
@@ -229,6 +273,15 @@ maxWidth: '100%',
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
+        // Selector de cantidad
+<Typography variant="subtitle1">Cantidad:</Typography>
+<TextField
+  type="number"
+  value={quantity}
+  onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value)))}
+  inputProps={{ min: 1 }}
+  sx={{ width: '100px' }}
+/>
 
         {/* Botones para agregar al carrito y comprar */}
         <Button variant="contained" color="primary" onClick={addToCart} sx={{ mt: 1 }}>

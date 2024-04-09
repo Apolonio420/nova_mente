@@ -1,11 +1,13 @@
-require('dotenv').config({ path: '../.env' });
+require('dotenv').config();
+console.log('MERCADOPAGO_ACCESS_TOKEN:', process.env.MERCADOPAGO_ACCESS_TOKEN);
+
+const mercadopago = require('mercadopago');
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
 const session = require('express-session');
 const MongoStore = require('connect-mongo');
 const multer = require('multer');
-const mercadopago = require('mercadopago');
 
 // Rutas y utilidades
 const searchRoutes = require('./routes/searchRoutes');
@@ -16,6 +18,7 @@ const uploadImageToS3 = require('./util/uploadImageToS3');
 const authRoutes = require('./routes/authRoutes');
 const cartRoutes = require('./routes/cartRoutes');
 const admin = require('./firebase/firebaseAdminConfig');
+const paymentRoutes = require('./routes/paymentRoutes');
 
 const app = express();
 
@@ -46,6 +49,8 @@ app.use(session({
 
 
 app.use(express.json());
+app.use('/api/payment', paymentRoutes);
+
 
 app.use((req, res, next) => {
   console.log(`Incoming request: ${req.method} ${req.url}`);
@@ -124,7 +129,7 @@ mongoose.connect(process.env.MONGODB_URI, {
 .catch(err => {
   console.error('Error al conectar a MongoDB:', err);
 });
-// MercadoPago
+
 
 const upload = multer({
   limits: {
@@ -135,10 +140,16 @@ const upload = multer({
 
 // Endpoint para subir imágenes a S3
 app.post('/upload-image', upload.single('image'), async (req, res) => {
-  try {
-    if (!req.file) throw new Error('Archivo no proporcionado');
+  console.log('Archivo recibido:', req.file); // Verifica que el archivo se recibe correctamente
 
+  if (!req.file) {
+    console.error('Archivo no proporcionado');
+    return res.status(400).send('Archivo no proporcionado');
+  }
+
+  try {
     const imageUrl = await uploadImageToS3(req.file.buffer, req.file.mimetype);
+    console.log('Imagen subida a S3:', imageUrl);
     res.json({ imageUrl });
   } catch (error) {
     console.error('Error al subir imagen:', error);

@@ -1,9 +1,19 @@
-const mercadopago = require('mercadopago');
 const Cart = require('../models/Cart');
+const mercadopago = require('mercadopago');
+const { MercadoPagoConfig, Payment } = require('mercadopago');
+const PaymentService = require('../services/PaymentService');
+const paymentService = new PaymentService();
 
+
+const client = new MercadoPagoConfig({
+  accessToken: process.env.MERCADOPAGO_ACCESS_TOKEN
+});
+
+const payment = new Payment(client);
+  
 const addToCart = async (req, res) => {
     const userId = req.user.userId;
-    const { product } = req.body;
+    const { product } = req.body; // Asegúrate de que 'product' incluya la URL de la imagen
 
     try {
         let cart = await Cart.findOne({ userId });
@@ -20,6 +30,7 @@ const addToCart = async (req, res) => {
     }
 };
 
+
 // Obtener el carrito
 const getCart = async (req, res) => {
     const userId = req.user.userId;
@@ -32,39 +43,57 @@ const getCart = async (req, res) => {
         res.status(500).send('Error al obtener el carrito');
     }
 };
-
-const createPreference = async (req, res) => {
+function calculateTransactionAmount(cartItems) {
+    return cartItems.reduce((total, item) => {
+        return total + (item.price * item.quantity);
+    }, 0);
+}
+// controllers/cartController.js
+const createOrder = async (req, res) => {
     const userId = req.user.userId;
+    const { cartItems, billingAndShippingInfo } = req.body;
+
+    console.log('Inicio de createOrder');
+    console.log('Datos recibidos:', { userId, cartItems, paymentMethod, billingAndShippingInfo });
+  
+    if (!billingAndShippingInfo || !billingAndShippingInfo.email || !cartItems || cartItems.length === 0) {
+      console.log('Datos de facturación, envío o carrito incompletos');
+      return res.status(400).send('Información de facturación, envío o carrito incompleta o incorrecta.');
+    }
+  
+    let transactionAmount = cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
+    console.log(`Monto de la transacción calculado: ${transactionAmount}`);
+
+    let preference = {
+        items: cartItems.map(item => ({
+            title: item.description,
+            unit_price: item.price,
+            quantity: item.quantity,
+            picture_url: item.image, // Asegúrate de incluir la URL de la imagen aquí
+        })),
+        payer: {
+            email: billingAndShippingInfo.email,
+        },
+        auto_return: 'all',
+        back_urls: {
+            success: 'tu_url_de_exito',
+            failure: 'tu_url_de_fracaso',
+            pending: 'tu_url_pendiente'
+        }
+    };
 
     try {
-        const cart = await Cart.findOne({ userId });
-        if (!cart) {
-            return res.status(404).send('Carrito no encontrado');
-        }
+        // Suponiendo que el nuevo sistema de pago no requiere un "preference" como MercadoPago
+        // Lógica para procesar la orden y el pago con el nuevo sistema
 
-        let preference = {
-            items: cart.products.map(item => ({
-                title: `${item.shirtType} - ${item.shirtColor} - ${item.shirtSize}`,
-                unit_price: item.price,
-                quantity: 1,
-                picture_url: item.image,
-                description: `Tamaño de imagen: ${item.imageSize}`
-            })),
-            back_urls: {
-                success: 'http://tusitio.com/pago-exitoso',
-                failure: 'http://tusitio.com/pago-fallido',
-                pending: 'http://tusitio.com/pago-pendiente'
-            },
-            auto_return: 'approved',
-        };
-
-        const response = await mercadopago.preferences.create(preference);
-        res.json({ init_point: response.body.init_point });
+        res.status(200).send('Orden creada exitosamente');
     } catch (error) {
-        console.error('Error al crear la preferencia de pago:', error);
-        res.status(500).send('Error al crear la preferencia de pago');
+        console.error('Error al procesar la orden:', error);
+        res.status(500).send('Error al procesar la orden');
     }
 };
+
+
 const editCartItem = async (req, res) => {
     const userId = req.user.userId;
     const { itemId } = req.params;
@@ -114,7 +143,7 @@ const deleteCartItem = async (req, res) => {
 module.exports = {
     addToCart,
     getCart,
-    createPreference,
-    editCartItem, // Asegúrate de que esta línea esté presente
+    createOrder,
+    // Asegúrate de que esta línea esté presente
     deleteCartItem // Asegúrate de que esta línea esté presente si vas a usarla
   };

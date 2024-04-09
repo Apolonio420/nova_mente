@@ -12,7 +12,12 @@ const CartSchema = new mongoose.Schema({
         imageSize: String,
         shirtColor: String,
         price: Number,
-        image: String
+        image: String,
+        quantity: {
+            type: Number,
+            default: 1,
+            min: 1
+        }
     }]
 });
 
