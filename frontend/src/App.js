@@ -13,7 +13,7 @@ import Header from './components/Header';
 import LoginPage from './components/LoginPage';
 import RegisterPage from './components/RegisterPage';
 import CheckoutPage from './components/CheckoutPage'; 
-import './App.css';
+
 
 function App() {
   const cartItemCount = 5; // Este valor debería venir del estado global del carrito

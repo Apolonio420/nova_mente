@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppBar, Toolbar, Typography, Button, Badge, IconButton } from '@mui/material';
+import { AppBar, Toolbar, Typography, Button, Badge, IconButton, Box } from '@mui/material';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -18,9 +18,13 @@ const Header = ({ cartCount }) => {
   return (
     <AppBar position="static">
       <Toolbar>
-        <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-          <Link to="/" style={{ textDecoration: 'none', color: 'inherit' }}>Novamente</Link>
-        </Typography>
+        {/* Contenedor para el logotipo y el nombre del sitio */}
+        <Box sx={{ flexGrow: 1, display: 'flex', alignItems: 'center' }}>
+          <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>
+            <img src="/logonovamente.png" alt="Logonovamente" style={{ marginRight: 10, width: '50px', height: '50px' }} />
+            <Typography variant="h6" component="div">Novamente</Typography>
+          </Link>
+        </Box>
         {!currentUser ? (
           <>
             <Button color="inherit" component={Link} to="/register">Registrarse</Button>
