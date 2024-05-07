@@ -1,65 +1,54 @@
 require('dotenv').config();
-console.log('MERCADOPAGO_ACCESS_TOKEN:', process.env.MERCADOPAGO_ACCESS_TOKEN);
-
-const mercadopago = require('mercadopago');
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
 const session = require('express-session');
 const MongoStore = require('connect-mongo');
 const multer = require('multer');
+const mercadopago = require('mercadopago');
+const admin = require('./firebase/firebaseAdminConfig');
 
-// Rutas y utilidades
+const authRoutes = require('./routes/authRoutes');
+const cartRoutes = require('./routes/cartRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
 const searchRoutes = require('./routes/searchRoutes');
 const testRoutes = require('./routes/testRoutes');
+const userRoutes = require('./routes/userRoutes'); // Asegúrate de que el path es correcto
+
 const openAIHelper = require('./util/openAIHelper');
 const removeBackgroundFromImage = require('./util/backgroundRemover');
 const uploadImageToS3 = require('./util/uploadImageToS3');
-const authRoutes = require('./routes/authRoutes');
-const cartRoutes = require('./routes/cartRoutes');
-const admin = require('./firebase/firebaseAdminConfig');
-const paymentRoutes = require('./routes/paymentRoutes');
 
 const app = express();
 
 app.use(cors({
-  origin: 'http://localhost:3000', // Asegúrate de permitir tu origen frontend
-  credentials: true // Permite enviar cookies y headers de autenticación
+  origin: 'http://localhost:3000',
+  credentials: true
 }));
 
 app.use(express.json({ limit: '100mb' }));
 app.use(express.urlencoded({ limit: '100mb', extended: true }));
-app.use('/api/auth', authRoutes);
-
-
 
 app.use(session({
   secret: 'tu_secreto',
   resave: false,
   saveUninitialized: true,
   store: MongoStore.create({ mongoUrl: process.env.MONGODB_URI }),
-  cookie: { 
-    secure: false, // true si estás en HTTPS
+  cookie: {
+    secure: false, // true si estás usando HTTPS
     httpOnly: true,
-    sameSite: 'lax' // Puedes probar con 'lax' o 'strict'
+    sameSite: 'lax'
   }
 }));
 
-// Configuración de CORS
-
-
-app.use(express.json());
+// Registra las rutas
+app.use('/api/auth', authRoutes);
+app.use('/api/cart', cartRoutes);
 app.use('/api/payment', paymentRoutes);
-
-
-app.use((req, res, next) => {
-  console.log(`Incoming request: ${req.method} ${req.url}`);
-  next();
-});
-
 app.use('/api/search', searchRoutes);
 app.use('/api/test', testRoutes);
-app.use('/api/cart', cartRoutes);
+app.use('/api/user', userRoutes); // Asegúrate de que esta ruta se registre correctamente
+
 
 // ID del asistente desde .env
 const assistantId = process.env.ASSISTANT_ID;
@@ -140,20 +129,37 @@ const upload = multer({
 
 // Endpoint para subir imágenes a S3
 app.post('/upload-image', upload.single('image'), async (req, res) => {
-  console.log('Archivo recibido:', req.file); // Verifica que el archivo se recibe correctamente
-
   if (!req.file) {
-    console.error('Archivo no proporcionado');
-    return res.status(400).send('Archivo no proporcionado');
+    return res.status(400).send('No file uploaded.');
+  }
+  console.log("UserID from request:", req.user._id);
+  const userId = req.user._id; // Asegúrate de que la autenticación está en lugar
+  const user = await User.findById(userId);
+  console.log("User found:", user);
+  if (!user) {
+    return res.status(404).send('User not found');
   }
 
   try {
     const imageUrl = await uploadImageToS3(req.file.buffer, req.file.mimetype);
     console.log('Imagen subida a S3:', imageUrl);
-    res.json({ imageUrl });
+
+    // Actualizar el documento del usuario con la nueva imagen
+    if (user.images.length >= 10) {
+      // Eliminar la imagen más antigua de S3 también
+      const oldestImage = user.images.shift();
+      const deleteParams = {
+        Bucket: process.env.S3_BUCKET_NAME,
+        Key: oldestImage.imageUrl.split('/').pop() // Asumiendo que la URL almacena la clave directamente
+      };
+      await s3.deleteObject(deleteParams).promise();
+    }
+
+    user.images.push({ imageUrl, createdAt: new Date() });
+    await user.save();
+    res.status(200).json({ newImage: imageUrl, images: user.images });
   } catch (error) {
-    console.error('Error al subir imagen:', error);
-    res.status(500).send('Error al subir imagen');
+    console.error('Error during image upload and update:', error);
+    res.status(500).send('Failed to upload image and update history');
   }
 });
-

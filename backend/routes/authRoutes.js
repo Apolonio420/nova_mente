@@ -42,34 +42,29 @@ router.post('/login', async (req, res) => {
 });
 
 router.post('/google', async (req, res) => {
-  console.log("Solicitud recibida en /auth/google con datos:", req.body);
+  const { token } = req.body;
   try {
-    const { token } = req.body;
-    const decodedToken = await admin.auth().verifyIdToken(token);
-    const uid = decodedToken.uid;
+      const decodedToken = await admin.auth().verifyIdToken(token);
+      const uid = decodedToken.uid;
 
-    // Buscar el usuario en la base de datos
-    let user = await User.findOne({ googleId: uid });
+      let user = await User.findOne({ googleId: uid });
+      if (!user) {
+          user = new User({
+              googleId: uid,
+              email: decodedToken.email,
+              images: []  // Inicializar el campo images como un arreglo vacío
+          });
+      } else if (!user.images) {
+          user.images = [];  // Asegurarse de que el usuario existente tiene el campo images
+      }
 
-    // Si el usuario no existe, crear uno nuevo
-    if (!user) {
-      user = new User({
-        googleId: uid,
-        email: decodedToken.email,
-        // otros campos necesarios
-      });
       await user.save();
-    }
-
-    // Generar un token JWT para el usuario
-    const jwtToken = jwt.sign({ userId: user._id }, 'apolonio420');
-
-    return res.json({ success: true, token: jwtToken });
+      const jwtToken = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, { expiresIn: '1d' });
+      res.json({ success: true, token: jwtToken });
   } catch (error) {
-    console.error('Error en el endpoint /auth/google:', error);
-    return res.status(500).send('Error al autenticar con Google');
+      console.error('Error en el endpoint /auth/google:', error);
+      res.status(500).send('Authentication failed');
   }
 });
-
 
 module.exports = router;

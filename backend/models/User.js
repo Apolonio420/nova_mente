@@ -1,3 +1,4 @@
+// models/User.js
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
@@ -9,15 +10,17 @@ const UserSchema = new mongoose.Schema({
   },
   password: {
     type: String,
-    required: false // Hacer que el campo no sea obligatorio
+    required: false
   },
   googleId: {
-    type: String,
-    // Agregar este campo para almacenar el UID de Google
-  }
+    type: String
+  },
+  images: [{
+    imageUrl: String,
+    createdAt: { type: Date, default: Date.now }
+  }]
 });
 
-// Encriptar la contraseña antes de guardar el usuario
 UserSchema.pre('save', async function(next) {
   if (this.isModified('password')) {
     this.password = await bcrypt.hash(this.password, 8);

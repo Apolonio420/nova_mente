@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import {
-  Container, Grid, Box, CircularProgress, IconButton, Typography, Button
+  Container, Grid, Box, CircularProgress, Typography
 } from '@mui/material';
-import MenuIcon from '@mui/icons-material/Menu';
 import InstructionsSidebar from './subcomponents/InstructionsSidebar';
 import ImageProcessingArea from './subcomponents/ImageProcessingArea';
 import ImageSelectionArea from './subcomponents/ImageSelectionArea';
@@ -22,35 +21,75 @@ function HomePage() {
 
   const navigate = useNavigate();
 
+  useEffect(() => {
+    const fetchImages = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const res = await axios.get('http://localhost:3001/api/user/images', {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+        setImages(res.data);
+      } catch (error) {
+        console.error('Error al cargar el historial de imágenes:', error);
+      }
+    };
+    fetchImages();
+  }, []);
+
   const handleSearch = async (e) => {
     e.preventDefault();
     if (isLoading) return;
 
     setIsLoading(true);
-    const route = `http://localhost:3001/api/optimize-and-generate`;
-    let combinedPrompt = description + (style ? ` Estilo: ${style}` : '') +
-                         (showText && userText ? ` Texto: "${userText}" (Orientación: ${textOrientation})` : '');
+    const combinedPrompt = description + (style ? ` Estilo: ${style}` : '') +
+        (showText && userText ? ` Texto: "${userText}" (Orientación: ${textOrientation})` : '');
 
     try {
-      const response = await axios.post(route, { prompt: combinedPrompt });
-      setImages(prev => [...prev, response.data.imageUrl]);
-      setSelectedImage(response.data.imageUrl);
+        const token = localStorage.getItem('token');
+        const response = await axios.post('http://localhost:3001/api/optimize-and-generate', {
+            prompt: combinedPrompt
+        }, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (response.data.imageUrl) {
+            await axios.post('http://localhost:3001/api/user/add-image', {
+                imageUrl: response.data.imageUrl
+            }, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+            const imagesResponse = await axios.get('http://localhost:3001/api/user/images', {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+            setImages(imagesResponse.data);
+            setSelectedImage(response.data.imageUrl);
+        }
     } catch (error) {
-      console.error('Error al generar imagen:', error);
+        console.error('Error al generar o guardar imagen:', error);
     } finally {
-      setIsLoading(false);
+        setIsLoading(false);
     }
-  };
+};
 
   const handleSelectGeneratedImage = img => {
     setSelectedImage(img);
   };
 
   const handleProcessImage = async () => {
-    const route = `http://localhost:3001/api/remove-background`;
     try {
-      const response = await axios.post(route, { imageUrl: selectedImage });
-      setImages(images.map(img => img === selectedImage ? response.data.image : img));
+      const response = await axios.post('http://localhost:3001/api/remove-background', {
+          imageUrl: selectedImage
+      });
+      const updatedImages = images.map(img => img === selectedImage ? response.data.image : img);
+      setImages(updatedImages);
       setSelectedImage(response.data.image);
     } catch (error) {
       console.error('Error al procesar la imagen:', error);
@@ -111,7 +150,7 @@ function HomePage() {
           />
         </Grid>
         <Grid item xs={12} md={2}>
-          <Typography variant="h5" sx={{ mb: 2 }}>Historial de Imágenes</Typography>
+        <Typography variant="h5" sx={{ mb: 2 }}>Historial de Imágenes</Typography>
           {images.length > 0 ? (
             <ImageSelectionArea images={images} handleSelectGeneratedImage={handleSelectGeneratedImage} />
           ) : (
