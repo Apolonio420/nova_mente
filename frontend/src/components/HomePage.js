@@ -25,6 +25,12 @@ function HomePage() {
     const fetchImages = async () => {
       try {
         const token = localStorage.getItem('token');
+        if (!token) {
+          console.log('No user is signed in.');
+          navigate('/login'); // Redirigir al login si no hay token
+          return;
+        }
+
         const res = await axios.get('http://localhost:3001/api/user/images', {
           headers: {
             Authorization: `Bearer ${token}`
@@ -36,7 +42,7 @@ function HomePage() {
       }
     };
     fetchImages();
-  }, []);
+  }, [navigate]);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -48,6 +54,12 @@ function HomePage() {
 
     try {
         const token = localStorage.getItem('token');
+        if (!token) {
+          console.log('No user is signed in.');
+          navigate('/login'); // Redirigir al login si no hay token
+          return;
+        }
+
         const response = await axios.post('http://localhost:3001/api/optimize-and-generate', {
             prompt: combinedPrompt
         }, {
@@ -77,7 +89,7 @@ function HomePage() {
     } finally {
         setIsLoading(false);
     }
-};
+  };
 
   const handleSelectGeneratedImage = img => {
     setSelectedImage(img);
@@ -85,8 +97,19 @@ function HomePage() {
 
   const handleProcessImage = async () => {
     try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        console.log('No user is signed in.');
+        navigate('/login'); // Redirigir al login si no hay token
+        return;
+      }
+
       const response = await axios.post('http://localhost:3001/api/remove-background', {
           imageUrl: selectedImage
+      }, {
+          headers: {
+              Authorization: `Bearer ${token}`
+          }
       });
       const updatedImages = images.map(img => img === selectedImage ? response.data.image : img);
       setImages(updatedImages);

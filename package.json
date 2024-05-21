@@ -1,8 +1,11 @@
 {
   "type": "module",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.569.0",
     "@mui/styles": "^5.15.5",
     "mercadopago": "^2.0.5",
+    "mongodb": "^6.6.2",
+    "mongosh": "^2.2.5",
     "react-google-login": "^5.2.2"
   }
 }
