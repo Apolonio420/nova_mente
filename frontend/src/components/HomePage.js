@@ -8,6 +8,7 @@ import InstructionsSidebar from './subcomponents/InstructionsSidebar';
 import ImageProcessingArea from './subcomponents/ImageProcessingArea';
 import ImageSelectionArea from './subcomponents/ImageSelectionArea';
 import ImageForm from './subcomponents/ImageForm';
+import ModelGalleryContainer from './subcomponents/ModelGalleryContainer';
 
 function HomePage() {
   const [description, setDescription] = useState('');
@@ -27,7 +28,7 @@ function HomePage() {
         const token = localStorage.getItem('token');
         if (!token) {
           console.log('No user is signed in.');
-          navigate('/login'); // Redirigir al login si no hay token
+          navigate('/login');
           return;
         }
 
@@ -56,7 +57,7 @@ function HomePage() {
         const token = localStorage.getItem('token');
         if (!token) {
           console.log('No user is signed in.');
-          navigate('/login'); // Redirigir al login si no hay token
+          navigate('/login');
           return;
         }
 
@@ -100,7 +101,7 @@ function HomePage() {
       const token = localStorage.getItem('token');
       if (!token) {
         console.log('No user is signed in.');
-        navigate('/login'); // Redirigir al login si no hay token
+        navigate('/login');
         return;
       }
 
@@ -171,9 +172,10 @@ function HomePage() {
             setTextOrientation={setTextOrientation}
             handleSearch={handleSearch}
           />
+          <ModelGalleryContainer />
         </Grid>
         <Grid item xs={12} md={2}>
-        <Typography variant="h5" sx={{ mb: 2 }}>Historial de Imágenes</Typography>
+          <Typography variant="h5" sx={{ mb: 2 }}>Historial de Imágenes</Typography>
           {images.length > 0 ? (
             <ImageSelectionArea images={images} handleSelectGeneratedImage={handleSelectGeneratedImage} />
           ) : (
@@ -186,3 +188,4 @@ function HomePage() {
 }
 
 export default HomePage;
+
