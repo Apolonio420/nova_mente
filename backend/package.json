@@ -12,8 +12,12 @@
     "jsonwebtoken": "^9.0.2",
     "mercadopago": "^2.0.6",
     "mongodb": "^6.6.2",
-    "mongoose": "^8.1.0",
+    "mongoose": "^8.24.7",
     "multer": "^1.4.5-lts.1",
     "openai": "^4.24.7"
+  },
+  "overrides": {
+    "node-forge": "^1.4.1",
+    "websocket-driver": "^0.8.1"
   }
 }
